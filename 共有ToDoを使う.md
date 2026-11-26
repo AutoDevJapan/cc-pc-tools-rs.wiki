@@ -21,16 +21,25 @@ $env:CC_TODO_JOBS = $demoJobs
 .\target\debug\todo.exe list Demo
 ```
 
-`added 1` と表示され、続く一覧で番号 `1` と題名「案内を読む」が見えれば登録できています。`CC_TODO_HOME` は一覧の保存先、`CC_TODO_JOBS` は担当の実行記録を探す先です。練習後はこの PowerShell を閉じてください。
+`added 1` と表示され、続く一覧で番号 `1` と題名「案内を読む」が見えれば登録できています。`CC_TODO_HOME` は一覧の保存先、`CC_TODO_JOBS` は担当の実行記録を探す先です。
 
 ## 進捗と完了待ち
 
-実際の一覧では、表示されたタスク番号を使います。たとえば `todo.exe progress 15 40` は、番号15の確認済みの進捗を40%として記録します。`todo.exe wait 15 --on 12` を登録すると、番号15は番号12の完了を待ちます。`todo.exe list` の番号15の行に「ToDo 12 待ち」が表示されれば待機が登録されています。
+進捗と完了待ちも、上で作った練習用の一覧で試せます。同じ PowerShell で次を実行してください。
 
-複数のタスクを待つときは `--on` を繰り返します。待ち先がすべて完了すると、タスクは通常の割り当てを受けられる状態に戻ります。スケジューラーは作業を割り当てるツールです。すでに動いている担当は、待機の登録だけでは終了しません。 [完了待ちの仕様](https://github.com/AutoDevJapan/cc-pc-tools-rs/blob/main/docs/todo-wait.md)
+```powershell
+.\target\debug\todo.exe add Demo "メモをまとめる"
+.\target\debug\todo.exe progress 2 40
+.\target\debug\todo.exe wait 2 --on 1
+.\target\debug\todo.exe list Demo
+```
+
+番号2に「進み具合 40%」と「ToDo 1 待ち」が表示されれば、進捗と待機が保存されています。運用中の一覧で登録する場合は、その一覧に表示された実際の番号を使います。
+
+複数のタスクを待つときは `--on` を繰り返します。待ち先がすべて完了すると、タスクは通常の割り当てを受けられる状態に戻ります。スケジューラーは作業を割り当てるツールです。すでに動いている担当は、待機の登録だけでは終了しません。練習が終わったら、この PowerShell を閉じてください。 [完了待ちの仕様](https://github.com/AutoDevJapan/cc-pc-tools-rs/blob/main/docs/todo-wait.md)
 
 ## 保存済みの容量判定を読む
 
-容量判定が導入済みの環境で `todo.exe capacity-status` を実行すると、保存済みの判定を JSON（項目名と値を持つ形式）で表示します。`registered` が `false` なら容量判定のタスクが未登録です。`result` が `null` なら保存済みの結果はありません。
+容量判定は、ディスクの計測結果から、整理候補や保管が必要な範囲を調べる処理です。導入済みの環境で `todo.exe capacity-status` を実行すると、保存済みの判定が JSON（項目名と値を持つ形式）で表示されます。`registered` が `false` なら容量判定のタスクが未登録です。`result` が `null` なら保存済みの結果はありません。
 
-Cloud 同期を使う PC では、対応するサーバーと接続用の `todo-cloud-bridge.exe` が必要です。容量判定の表示は、サーバーの版と PC 側の一時保存が一致した場合に成功します。不一致のエラーが出たら、通常の同期が終わってから読み直してください。 [容量判定の仕様](https://github.com/AutoDevJapan/cc-pc-tools-rs/blob/main/docs/capacity-decision-3085.md)・[更新用リースを使わない版の Windows 配布状況](https://github.com/AutoDevJapan/cc-pc-tools-rs/issues/791)
+Cloud 同期を使う PC では、対応するサーバーと接続用の `todo-cloud-bridge.exe` が必要です。容量判定の表示は、サーバーの版と PC 側の一時保存が一致した場合に成功します。不一致のエラーが出たら、通常の同期が終わってから読み直してください。 [容量判定の仕様](https://github.com/AutoDevJapan/cc-pc-tools-rs/blob/main/docs/capacity-decision-3085.md)・[容量判定の照会を修正した Windows 版の配布状況](https://github.com/AutoDevJapan/cc-pc-tools-rs/issues/791)

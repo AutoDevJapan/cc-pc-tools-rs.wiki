@@ -2,28 +2,57 @@
 
 ## 使い始める前に
 
-作業先の Discord サーバーと、質問・進捗の投稿先を運用担当に確認します。新しい会話の受付には、導入済みの `unattended-runner.exe` と会話用の設定を使います。既存の投稿を読む場合は、導入済みの `discord_ask.exe` と Discord 接続設定が必要です。
+作業先の Discord サーバーと投稿先を運用担当に確認します。新しい質問や進捗を送る場合は、導入済みの `unattended-runner.exe` と会話用の設定を使います。既存の返信を読む場合は、導入済みの `discord_ask.exe` と Discord 接続設定が必要です。
 
-## 新しい質問を用意して、送信結果を確かめる
+## 新しい質問を送る
 
-1. UTF-8 のテキストファイルに背景、判断してほしいこと、選択肢を書きます。元の ToDo 番号と作業投稿のスレッド ID（スレッドの URL の末尾にある番号）を確認します。判断の対象と範囲は、JSON（項目名と値を持つ形式）の別ファイルに書きます。ファイルの形式は[新しい質問・回答の手順](https://github.com/AutoDevJapan/cc-pc-tools-rs/blob/main/docs/discord-conversation.md)にあります。
-2. Windows の PowerShell で、準備したファイルのパスと番号を下の例の各項目に渡します。`--request-id` は同じ依頼を見分ける番号です。
-3. Discord で質問の投稿を開き、質問文や添付した画像が読めることを確認します。進捗は `conversation log` で送ります。質問とは別のスレッドに投稿があることを確認してください。
+1. 背景、判断してほしいこと、選択肢を UTF-8 のテキストファイルに書きます。元の ToDo 番号と、作業投稿のスレッド ID（スレッドの URL の末尾にある番号）を控えます。
+2. 判断の対象と範囲を、下の形式の別ファイルに書きます。JSON は項目名と値を持つ形式です。例の番号と対象は架空の値です。`todo_id` は元の ToDo 番号に、対象・判断の種類・範囲は実際の依頼に置き換えてください。 [判断範囲の書き方](https://github.com/AutoDevJapan/cc-pc-tools-rs/blob/main/docs/owner-decisions.md)
+3. Windows の PowerShell で、準備した値とファイルのパスを `conversation ask` に渡します。`--request-id` は依頼を識別する名前で、英数字で始め、英数字・`_`・`-` で80文字以内にします。
 
-```text
-unattended-runner.exe conversation ask --request-id <依頼番号> --todo-id <元のToDo番号> --origin-thread <元のスレッドID> --body-file <本文のパス> --decision-file <判断範囲のファイルのパス>
+```json
+{
+  "todo_id": 123,
+  "resources": [{"kind": "repository", "id": "example-org/example-repo"}],
+  "decision": "direction",
+  "scope": {"topic": "利用ガイドの説明順"}
+}
 ```
 
-`<…>` は実際の値に置き換え、空白を含むファイルのパスは二重引用符で囲みます。時間切れで送れたか不明なときは、同じ依頼番号と入力で送信記録を照合してください。
+```text
+unattended-runner.exe conversation ask --request-id <質問の識別名> --todo-id <元のToDo番号> --origin-thread <元のスレッドID> --body-file "<本文のパス>" --decision-file "<判断範囲のファイルのパス>"
+```
 
-新しい質問の回答状況は `unattended-runner.exe conversation replies --request-id` のあとに、送信時の依頼番号を渡して確認します。回答が確認できたあと、元の ToDo と担当に内容が反映されたことを確かめます。
+`<…>` は実際の値に置き換えます。成功すると結果が1行の JSON で返ります。新しく投稿したときは `thread_id` が質問のスレッドを示します。Discord でその投稿を開き、質問文を確認します。画像も送りたいときは、コマンドに `--attach "画像のパス"` を加え、投稿で画像が開けることも確認してください。
+
+時間切れや `conversation unavailable` が表示されたときは、表示された段階と Discord の投稿先を確認します。一時的な失敗から復旧後に再試行する場合は、同じ `--request-id` と同じ入力で同じコマンドを実行してください。 [オプションと再試行の仕様](https://github.com/AutoDevJapan/cc-pc-tools-rs/blob/main/docs/discord-conversation.md)
+
+## 進捗を別のスレッドに記録する
+
+進捗用の題名と本文のファイルを用意し、PowerShell で次のように実行します。同じ進捗を再試行する場合は同じ識別名を使います。
+
+```text
+unattended-runner.exe conversation log --request-id <進捗の識別名> --title "<題名>" --body-file "<本文のパス>"
+```
+
+質問に紐づく進捗へ追記するときは、`--thread` に質問送信時の `progress_thread_id` を渡します。ほかの既存の進捗へ追記するときも、そのスレッドの ID を `--thread` に渡します。送信に成功したら、結果の `url` を開き、質問とは別のスレッドに進捗の文が表示されていることを確かめます。通常の進捗は通知なしで送れます。
+
+## 回答が届いたか確認する
+
+```text
+unattended-runner.exe conversation replies --request-id <質問の識別名>
+```
+
+`replies_verified` は照合できた回答の件数です。`0` なら確認できた回答はありません。`receipt_file` は確認記録のファイルの場所を示します。`delivery` が `inspection_only` の場合、この結果で分かるのは回答を取得できたところまでです。反映されたか判断するときは、元の ToDo で回答待ちの状態とメモを読み、同じ回答を担当が受け取った記録を確認します。
 
 ## 既存の質問への返信を読む
 
-既存のメインセッションへの返信を読む場合は、`discord_ask.exe inbox --state-file` に、その利用者の既存の既読位置ファイルを渡します。結果に投稿の日時、本文、場所が出ます。次に読む位置を同じファイルに保存するため、別の担当のファイルと取り違えないでください。`claude-main` のように `inbox` だけで読むよう設定された宛先では、返信から担当が自動起動されません。
+既存のメインセッションへの返信を読む場合は、`discord_ask.exe inbox --state-file` に、その利用者の既存の既読位置ファイルを渡します。日時、本文、投稿場所が結果に出ます。次に読む位置も同じファイルに保存されます。`claude-main` のように `inbox` で受け取る設定の宛先は、返信から自動で起動されません。
 
-ほかの宛先も `inbox` で受け取るようにする場合は、運用担当が既存の Discord 設定に `inbox_only_agents` を追加し、宛先名を配列で指定します。名前は完全一致です。`CC_ASK_CONFIG` を指定している環境では、その設定ファイルを使います。
+ほかの宛先も `inbox` で受け取るようにする場合は、運用担当が既存の Discord 設定で `inbox_only_agents` に宛先の名前を並べます。名前は完全一致です。`CC_ASK_CONFIG` を指定している環境では、その設定ファイルを使います。
 
-「再開失敗」が出たら、担当への回答配送が済んでいません。一時的な通信障害では、最初の失敗から15分以内に既存の毎分処理で再試行します。接続復旧後も表示が残る場合は、運用担当が対象スレッドを確認し、`discord_ask.exe retry-reply --thread` のあとにそのスレッドの数字の ID を渡すと、定期確認でこの1件を再試行できます。「再開先なし」の場合は、返信を渡す元の担当を照合してください。
+「答えあり・未反映」は、回答が確認でき、元の作業への反映が済んでいない表示です。「再開失敗」は担当への配送が済んでいない状態です。一時的な通信障害では、最初の失敗から15分以内に既存の毎分処理で再試行します。
 
-[作業状況の一覧](https://github.com/AutoDevJapan/cc-pc-tools-rs/blob/main/cc-ask/BOARD.md)では、質問のリンクと未完了の作業をまとめて確認できます。投稿文だけを試すには [文章と公開内容を点検する](https://github.com/AutoDevJapan/cc-pc-tools-rs/wiki/%E6%96%87%E7%AB%A0%E3%81%A8%E5%85%AC%E9%96%8B%E5%86%85%E5%AE%B9%E3%82%92%E7%82%B9%E6%A4%9C%E3%81%99%E3%82%8B) を参照してください。
+接続復旧後も表示が残る場合は、運用担当が対象を確認し、`discord_ask.exe retry-reply --thread` のあとにそのスレッド ID を指定すると、次の定期確認で未送達の回答を再試行できます。回答後に完了した質問や停止済みの質問は対象外です。閉じた質問を定期処理だけで開き直すことはありません。「再開先なし」は、返信を渡す元の担当の確認が必要な状態です。
+
+[作業状況の一覧](https://github.com/AutoDevJapan/cc-pc-tools-rs/blob/main/cc-ask/BOARD.md)では、質問と未完了の作業をまとめて確認できます。投稿文を送らずに試す方法は[文章と公開内容を点検する](https://github.com/AutoDevJapan/cc-pc-tools-rs/wiki/%E6%96%87%E7%AB%A0%E3%81%A8%E5%85%AC%E9%96%8B%E5%86%85%E5%AE%B9%E3%82%92%E7%82%B9%E6%A4%9C%E3%81%99%E3%82%8B)にあります。

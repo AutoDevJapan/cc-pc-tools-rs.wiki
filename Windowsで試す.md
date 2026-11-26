@@ -3,12 +3,13 @@ Windows で、共有ToDo のコマンドをソースから作り、練習用の�
 ## 用意するもの
 
 - 64ビットの Windows（x64）と PowerShell。PowerShell はコマンドを入力する画面です。
-- Git、Rust を導入・更新する `rustup`、Visual Studio Build Tools の「C++ によるデスクトップ開発」。C++ コンパイラーと Windows SDK が含まれる構成を使います。Windows 用 Rust の説明は [The rustc book](https://doc.rust-lang.org/rustc/platform-support/windows-msvc.html#requirements) を参照してください。
+- [Git for Windows](https://git-scm.com/install/windows) と [rustup](https://rustup.rs/)。Git はソースを取得するツールで、rustup は Rust を導入・更新するツールです。
+- [Visual Studio Build Tools](https://visualstudio.microsoft.com/downloads/) の「C++ によるデスクトップ開発」。C++ コンパイラーと Windows SDK が含まれる構成を使います。 [Windows 用 Rust の要件](https://doc.rust-lang.org/rustc/platform-support/windows-msvc.html#requirements)
 - ソースと依存ライブラリを取得できるネットワーク。以下では、このリポジトリの [Windows CI](https://github.com/AutoDevJapan/cc-pc-tools-rs/blob/main/.github/workflows/build-speed.yml) が使う Rust 1.95.0 を指定します。
 
 ## ビルドしてヘルプを表示する
 
-ソースを置きたいフォルダーで PowerShell を開きます。以下を上から順に実行してください。行の途中でエラーが出たら、その行のエラーを解決してから続けます。
+スタートメニューから PowerShell を開きます。`Set-Location` のあとにソースを置きたいフォルダーのパスを引用符で囲んで入力し、移動してください。`git --version` と `rustup --version` でバージョンが表示されたら、以下を上から順に実行します。途中でエラーが出たら、その行を解決してから続けます。
 
 ```powershell
 git clone https://github.com/AutoDevJapan/cc-pc-tools-rs.git
@@ -18,7 +19,7 @@ cargo +1.95.0-x86_64-pc-windows-msvc build --locked -p cc-todo --bin todo --targ
 .\target\debug\todo.exe --help
 ```
 
-`cargo` は Rust のビルドツールです。`--locked` はリポジトリに記録された依存ライブラリの版を使う指定です。最後の行で `Usage: todo.exe <COMMAND>` と表示され、一覧に `list` や `add` があれば、実行ファイルを起動できています。
+`cargo` は Rust のビルドツールです。`--locked` はリポジトリに記録された依存ライブラリの版を使う指定です。初回は依存ライブラリのダウンロードとビルドで時間がかかります。Cargo の最後に `Finished` と出て、続くヘルプで `Usage: todo.exe <COMMAND>` と `list` や `add` が表示されれば、実行ファイルを起動できています。
 
 `link.exe` が見つからない場合は C++ ビルドツールと Windows SDK の有無を確認し、Visual Studio の Developer PowerShell を開いてビルドからやり直します。
 
